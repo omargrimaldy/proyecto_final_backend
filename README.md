@@ -10,10 +10,7 @@ Problemática (P1–P7), diagramas, reglas y guion de defensa: [`docs/PROYECTO.m
 
 | Integrante | Responsabilidad principal |
 |---|---|
-| (nombre) — jefe de grupo | Coordinación y seguimiento + Documentación e integración |
-| (nombre) | Dominio y datos |
-| (nombre) | API y lógica de negocio |
-| (nombre) | Calidad y pruebas |
+| (nombre) — jefe de grupo
 
 ## Instalación y ejecución (desde una copia limpia)
 
