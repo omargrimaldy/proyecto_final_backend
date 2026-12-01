@@ -1,0 +1,85 @@
+### Requiere la extensión "REST Client" (VS Code) o Thunder Client.
+### Antes: migraciones + seeders aplicados. Los IDs de ejemplo asumen una BD recién sembrada
+### (categorías 1-3, herramientas 1-6, solicitantes 1-3). Si usaste --reset en PostgreSQL los IDs pueden
+### haber cambiado: consulta GET /herramientas y ajústalos (o usa run_casos.py, que los busca por código).
+@base = http://localhost:8000
+
+### CP1 CRUD - crear categoría
+# Esperado: 201 Created con la categoría y su id
+POST {{base}}/categorias
+Content-Type: application/json
+
+{"nombre": "Categoría Prueba HTTP", "descripcion": "Solo para pruebas", "dias_maximos_prestamo": 4, "activa": true}
+
+### CP1b CRUD - obtener por ID (cambia el 4 por el id devuelto arriba)
+# Esperado: 200 OK
+GET {{base}}/categorias/4
+
+### CP1c CRUD - eliminar (la categoría no tiene herramientas)
+# Esperado: 204 No Content
+DELETE {{base}}/categorias/4
+
+### CP2 Validación inválida (código con formato incorrecto y nombre de 1 letra)
+# Esperado: 422 con {"error": {"code": "VALIDATION_ERROR", ...}}
+POST {{base}}/herramientas
+Content-Type: application/json
+
+{"categoria_id": 1, "codigo": "XX", "nombre": "a", "marca": "Bosch", "estado": "disponible"}
+
+### CP3 Recurso inexistente
+# Esperado: 404 RESOURCE_NOT_FOUND
+GET {{base}}/herramientas/99999
+
+### CP4a Regla de negocio - devolución antes del préstamo (herramienta 2 disponible)
+# Esperado: 400 PRESTAMO_FECHAS_INVALIDAS
+POST {{base}}/prestamos
+Content-Type: application/json
+
+{"herramienta_id": 2, "solicitante_id": 1, "fecha_prestamo": "2031-03-01T09:00:00", "fecha_devolucion_estimada": "2031-02-28T09:00:00"}
+
+### CP4b Regla de negocio - 10 días en una categoría que permite 3 (eléctricas)
+# Esperado: 400 PRESTAMO_DURACION_EXCEDIDA
+POST {{base}}/prestamos
+Content-Type: application/json
+
+{"herramienta_id": 2, "solicitante_id": 1, "fecha_prestamo": "2031-03-01T09:00:00", "fecha_devolucion_estimada": "2031-03-11T09:00:00"}
+
+### CP4c Conflicto - herramienta 1 ya está prestada (seed)
+# Esperado: 409 HERRAMIENTA_NO_DISPONIBLE
+POST {{base}}/prestamos
+Content-Type: application/json
+
+{"herramienta_id": 1, "solicitante_id": 2, "fecha_prestamo": "2031-03-01T09:00:00", "fecha_devolucion_estimada": "2031-03-02T09:00:00"}
+
+### CP4d Flujo - registrar préstamo válido de la herramienta 2
+# Esperado: 201 con estado "activo"; luego GET /herramientas/2 muestra estado "prestada"
+POST {{base}}/prestamos
+Content-Type: application/json
+
+{"herramienta_id": 2, "solicitante_id": 2, "fecha_prestamo": "2031-03-01T09:00:00", "fecha_devolucion_estimada": "2031-03-03T09:00:00", "observaciones": "Prueba de flujo"}
+
+### CP4e Flujo - devolver (cambia el 4 por el id del préstamo creado)
+# Esperado: 200 estado "devuelto"; la herramienta 2 vuelve a "disponible". Repetir => 400 PRESTAMO_NO_ACTIVO
+PATCH {{base}}/prestamos/4/devolver
+
+### CP5 Filtro + orden + paginación (mismo GET)
+# Esperado: 200 con items (solo disponibles), total, pagina=1, limite=1, total_paginas
+GET {{base}}/herramientas?estado=disponible&ordenar_por=codigo&direccion=desc&pagina=1&limite=1
+
+### CP5b Parámetro de paginación inválido
+# Esperado: 422
+GET {{base}}/herramientas?limite=500
+
+### CP6 Persistencia: crear, reiniciar la API (Ctrl+C y volver a iniciar uvicorn) y consultar
+# Esperado: 201 ahora; tras reiniciar, el GET sigue devolviendo el registro
+POST {{base}}/solicitantes
+Content-Type: application/json
+
+{"nombre": "Solicitante Persistente", "correo": "persistente@uct.cl", "rol": "estudiante", "unidad": "Ingeniería", "activo": true}
+
+### CP6b Tras reiniciar
+GET {{base}}/solicitantes?ordenar_por=id&direccion=desc&limite=1
+
+### CP7 Integridad referencial - categoría 1 tiene herramientas
+# Esperado: 409 CATEGORIA_CON_HERRAMIENTAS
+DELETE {{base}}/categorias/1
