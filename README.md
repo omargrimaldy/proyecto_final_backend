@@ -9,8 +9,8 @@ Problemática (P1–P7), diagramas, reglas y guion de defensa: [`docs/PROYECTO.m
 ## Integrantes y responsabilidades
 
 | Integrante | Responsabilidad principal |
-|Omar Grimaldy |Jefe de grupo|
-
+|---|---|
+| Omar Grimaldy | Jefe de Grupo |
 ## Instalación y ejecución (desde una copia limpia)
 
 Requisitos: Python 3.11+, Docker (para PostgreSQL).
