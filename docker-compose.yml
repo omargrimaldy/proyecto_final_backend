@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    container_name: prestamos_db
+    environment:
+      POSTGRES_USER: prestamos
+      POSTGRES_PASSWORD: prestamos
+      POSTGRES_DB: prestamos
+    ports:
+      - "5432:5432"
+    volumes:
+      - prestamos_data:/var/lib/postgresql/data
+volumes:
+  prestamos_data:
