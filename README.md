@@ -9,8 +9,7 @@ Problemática (P1–P7), diagramas, reglas y guion de defensa: [`docs/PROYECTO.m
 ## Integrantes y responsabilidades
 
 | Integrante | Responsabilidad principal |
-|---|---|
-| (Omar Grimaldy) — jefe de grupo
+|Omar Grimaldy |Jefe de grupo|
 
 ## Instalación y ejecución (desde una copia limpia)
 
