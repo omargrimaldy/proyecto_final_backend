@@ -1,4 +1,4 @@
-# backend-2026-grupo-XX · API de Préstamo de Herramientas
+# backend-2026-grupo-07 · API de Préstamo de Herramientas
 
 ICINF1108 · Desarrollo de Backend · Universidad Católica de Temuco
 
