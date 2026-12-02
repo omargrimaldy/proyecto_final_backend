@@ -30,6 +30,12 @@ MAX_INTENTOS = 5
 BLOQUEO_MINUTOS = 10
 
 
+def _as_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 class AuthService:
     def __init__(self, db: Session):
         self.db = db
@@ -62,7 +68,7 @@ class AuthService:
         if not user or not user.activo:
             raise AuthenticationError("Credenciales inválidas.")
 
-        if user.bloqueado_hasta and user.bloqueado_hasta > now:
+        if user.bloqueado_hasta and _as_utc(user.bloqueado_hasta) > now:
             raise AuthenticationError(
                 "Cuenta bloqueada temporalmente por múltiples intentos fallidos."
             )
@@ -113,7 +119,7 @@ class AuthService:
                 "Reutilización de token detectada. Sesión revocada por seguridad."
             )
 
-        if stored.expira_en <= now:
+        if _as_utc(stored.expira_en) <= now:
             stored.revocado = True
             self.db.commit()
             raise AuthenticationError("Refresh token expirado.")
@@ -184,10 +190,8 @@ class AuthService:
         registro = self.db.scalar(
             select(RecoveryTokenModel).where(RecoveryTokenModel.jti == jti)
         )
-        if not registro or registro.usado or registro.expira_en <= datetime.now(timezone.utc):
-            raise AuthenticationError(
-                "El enlace de recuperación ya fue utilizado o ha expirado."
-            )
+        if not registro or registro.usado or _as_utc(registro.expira_en) <= datetime.now(timezone.utc):
+            raise AuthenticationError("Token de recuperación inválido, expirado o ya utilizado.")
 
         user = self.db.get(UsuarioModel, user_id)
         if not user or user.token_version != payload.get("ver"):
