@@ -28,6 +28,7 @@ jobs:
 
       - name: Ejecutar suite pytest con umbral de cobertura 85%
         env:
+          DATABASE_URL: "sqlite://"
           JWT_SECRET_KEY: ci_secret_key_muy_segura_de_al_menos_32_caracteres_123
           APP_ENV: test
         run: |
