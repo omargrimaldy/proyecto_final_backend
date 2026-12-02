@@ -1,7 +1,7 @@
 """Modelos ORM. Relaciones 1:N: Categoria->Herramienta, Herramienta->Prestamo, Solicitante->Prestamo."""
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -54,3 +54,43 @@ class PrestamoModel(Base):
     estado: Mapped[str] = mapped_column(String(20), default="activo")
     herramienta: Mapped["HerramientaModel"] = relationship(back_populates="prestamos")
     solicitante: Mapped["SolicitanteModel"] = relationship(back_populates="prestamos")
+
+
+class UsuarioModel(Base):
+    __tablename__ = "usuarios"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(150), unique=True, index=True)
+    nombre: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    rol: Mapped[str] = mapped_column(String(30), default="solicitante")
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    intentos_fallidos: Mapped[int] = mapped_column(Integer, default=0)
+    bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_version: Mapped[int] = mapped_column(Integer, default=1)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    refresh_tokens: Mapped[list["RefreshTokenModel"]] = relationship(
+        back_populates="usuario", cascade="all, delete-orphan"
+    )
+
+
+class RefreshTokenModel(Base):
+    __tablename__ = "refresh_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    familia_id: Mapped[str] = mapped_column(String(64), index=True)
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revocado: Mapped[bool] = mapped_column(Boolean, default=False)
+    reemplazado_por: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    usuario: Mapped["UsuarioModel"] = relationship(back_populates="refresh_tokens")
+
+
+class RecoveryTokenModel(Base):
+    __tablename__ = "recovery_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"))
+    jti: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    usado: Mapped[bool] = mapped_column(Boolean, default=False)

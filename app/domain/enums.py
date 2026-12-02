@@ -17,3 +17,7 @@ class RolSolicitante(str, Enum):
 class EstadoPrestamo(str, Enum):
     activo = "activo"
     devuelto = "devuelto"
+
+class RolUsuario(str, Enum):
+    ADMIN_PANOL = "admin_panol"
+    SOLICITANTE = "solicitante"

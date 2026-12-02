@@ -48,3 +48,9 @@ def validar_estado_manual(estado: str) -> None:
             "El estado 'prestada' solo se asigna al registrar un préstamo",
             code="ESTADO_SOLO_POR_PRESTAMO",
         )
+
+def validar_politica_password(password: str) -> None:
+    if not password or len(password) < 12:
+        raise BusinessRuleError(
+            "La contraseña debe tener al menos 12 caracteres."
+        )

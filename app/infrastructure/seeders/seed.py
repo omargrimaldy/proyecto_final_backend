@@ -7,20 +7,69 @@ from datetime import datetime
 
 from sqlalchemy import delete, func, select
 
+from app.domain.enums import RolUsuario
 from app.infrastructure.database import SessionLocal
 from app.infrastructure.models.models import (
-    CategoriaModel, HerramientaModel, PrestamoModel, SolicitanteModel,
+    CategoriaModel,
+    HerramientaModel,
+    PrestamoModel,
+    RecoveryTokenModel,
+    RefreshTokenModel,
+    SolicitanteModel,
+    UsuarioModel,
 )
+from app.infrastructure.security.password_hasher import hash_password
+
+
+def _seed_usuarios(db) -> None:
+    usuarios_iniciales = [
+        {
+            "email": "admin@uct.cl",
+            "nombre": "Administrador Pañol",
+            "password": "AdminPanol2026!",
+            "rol": RolUsuario.ADMIN_PANOL.value,
+        },
+        {
+            "email": "estudiante@uct.cl",
+            "nombre": "Estudiante Solicitante",
+            "password": "Estudiante2026!",
+            "rol": RolUsuario.SOLICITANTE.value,
+        },
+    ]
+    for item in usuarios_iniciales:
+        existe = db.scalar(select(UsuarioModel).where(UsuarioModel.email == item["email"]))
+        if not existe:
+            db.add(
+                UsuarioModel(
+                    email=item["email"],
+                    nombre=item["nombre"],
+                    password_hash=hash_password(item["password"]),
+                    rol=item["rol"],
+                    activo=True,
+                )
+            )
+    db.commit()
 
 
 def run(reset: bool = False) -> None:
     with SessionLocal() as db:
         if reset:
-            for modelo in (PrestamoModel, HerramientaModel, SolicitanteModel, CategoriaModel):  # hijos primero
+            for modelo in (
+                RecoveryTokenModel,
+                RefreshTokenModel,
+                UsuarioModel,
+                PrestamoModel,
+                HerramientaModel,
+                SolicitanteModel,
+                CategoriaModel,
+            ):
                 db.execute(delete(modelo))
             db.commit()
+
+        _seed_usuarios(db)
+
         if db.scalar(select(func.count()).select_from(CategoriaModel)) > 0:
-            print("La base ya tiene datos; no se carga nada (usa --reset para recargar).")
+            print("La base ya tiene datos de negocio; usuarios verificados (usa --reset para recargar todo).")
             return
 
         c1 = CategoriaModel(nombre="Herramientas manuales", descripcion="Llaves, alicates, destornilladores y similares", dias_maximos_prestamo=7, activa=True)
@@ -49,7 +98,7 @@ def run(reset: bool = False) -> None:
             PrestamoModel(herramienta_id=h4.id, solicitante_id=s1.id, fecha_prestamo=datetime(2026, 11, 29, 11, 0), fecha_devolucion_estimada=datetime(2026, 12, 4, 18, 0), fecha_devolucion_real=None, observaciones="", estado="activo"),
         ])
         db.commit()
-        print("Seeders ejecutados: 3 categorías, 6 herramientas, 3 solicitantes, 3 préstamos.")
+        print("Seeders ejecutados: 2 usuarios, 3 categorías, 6 herramientas, 3 solicitantes, 3 préstamos.")
 
 
 if __name__ == "__main__":
