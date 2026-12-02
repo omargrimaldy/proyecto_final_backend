@@ -43,3 +43,16 @@ class Prestamo:
     fecha_devolucion_real: Optional[datetime]
     observaciones: str
     estado: str
+
+
+@dataclass
+class Usuario:
+    id: int | None
+    email: str
+    nombre: str
+    password_hash: str
+    rol: str
+    activo: bool = True
+    intentos_fallidos: int = 0
+    bloqueado_hasta: datetime | None = None
+    token_version: int = 1
