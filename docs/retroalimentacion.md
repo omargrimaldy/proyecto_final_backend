@@ -1,0 +1,10 @@
+# Registro de Retroalimentación y Mejoras Implementadas
+
+Documento de trazabilidad entre las observaciones recibidas en las evaluaciones anteriores del proyecto **API de Préstamo de Herramientas (ICINF1108)** y los cambios aplicados en esta entrega.
+
+| # | Observación / Hallazgo previo | Acción correctiva implementada | Evidencia en el repositorio |
+| :--- | :--- | :--- | :--- |
+| 1 | Endpoints de negocio expuestos sin autenticación ni diferenciación de privilegios entre estudiantes y personal de pañol. | Se implementó autenticación stateless mediante JWT (`access_token` de corta duración) y `refresh_token` rotativo en cookie `HttpOnly`, más autorización por rol (`admin_panol` vs `solicitante`) con respuestas uniformes `401` y `403`. | `app/presentation/routers/auth.py`, `app/presentation/dependencies.py`, `app/presentation/error_handlers.py` |
+| 2 | Ausencia de flujo seguro para recuperación de credenciales olvidadas. | Se implementó emisión de JWT de propósito exclusivo (`type="recovery"`) con identificador único `jti` de un solo uso, invalidez de sesiones activas al cambiar contraseña y bloqueo temporal tras 5 intentos fallidos. | `app/application/services/auth_service.py`, `app/infrastructure/security/jwt_provider.py` |
+| 3 | Falta de pruebas automatizadas que validen reglas de negocio y flujos completos de extremo a extremo. | Se estructuró la suite `pytest` en tres niveles (`tests/unit`, `tests/integration`, `tests/e2e`) sobre base aislada con 22 casos en verde y cobertura superior al 85%. | `tests/conftest.py`, `tests/unit/`, `tests/integration/`, `tests/e2e/`, `pytest.ini` |
+| 4 | Configuración manual del entorno local sin contenedorización reproducible ni validación automática en repositorio. | Se incorporaron `Dockerfile` (usuario no-root + ejecución automática de migraciones Alembic), `compose.yaml` (API + PostgreSQL 16 con healthcheck) y pipeline de CI/CD en GitHub Actions. | `Dockerfile`, `.dockerignore`, `compose.yaml`, `.github/workflows/ci-cd.yml` |
